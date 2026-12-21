@@ -16,17 +16,20 @@ Usage:
     python scripts/beacon_detector.py conn.log
     python scripts/beacon_detector.py conn.log --min-conns 20 --threshold 0.8 --json
 """
+
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import math
 import statistics
 import sys
 from collections import defaultdict
-from dataclasses import dataclass, asdict
+from collections.abc import Iterable, Iterator
+from dataclasses import asdict, dataclass
+from itertools import pairwise
 from pathlib import Path
-from typing import Iterable, Iterator
 
 
 @dataclass
@@ -35,7 +38,7 @@ class Conn:
     src: str
     dst: str
     dport: int
-    bytes_out: int = 0
+    bytes_out: int | None = None
 
 
 @dataclass
@@ -46,30 +49,43 @@ class BeaconResult:
     connections: int
     median_interval_s: float
     interval_score: float
-    size_score: float
+    size_score: float | None
     score: float
 
 
 # ----------------------------------------------------------------- parsing
-def _int(v) -> int:
-    try:
-        return int(float(v))
-    except (TypeError, ValueError):
-        return 0
+def _connection(ts, src, dst, port, byte_count) -> Conn:
+    """Normalize a record; missing byte counts are unknown, not zero."""
+    timestamp = float(ts)
+    dport = int(port)
+    if not math.isfinite(timestamp) or not src or not dst or not 0 <= dport <= 65535:
+        raise ValueError("invalid timestamp, address or destination port")
+    if byte_count in (None, "", "-", "(empty)"):
+        size = None
+    else:
+        size = int(byte_count)
+        if size < 0:
+            raise ValueError("negative byte count")
+    return Conn(timestamp, str(src), str(dst), dport, size)
 
 
 def parse_zeek_tsv(lines: Iterable[str]) -> Iterator[Conn]:
     fields: list[str] = []
     for line in lines:
-        line = line.rstrip("\n")
+        line = line.rstrip("\r\n")
         if line.startswith("#fields"):
             fields = line.split("\t")[1:]
             continue
         if not line or line.startswith("#"):
             continue
         row = dict(zip(fields, line.split("\t")))
-        yield Conn(float(row["ts"]), row["id.orig_h"], row["id.resp_h"],
-                   _int(row["id.resp_p"]), _int(row.get("orig_bytes")))
+        yield _connection(
+            row["ts"],
+            row["id.orig_h"],
+            row["id.resp_h"],
+            row["id.resp_p"],
+            row.get("orig_bytes"),
+        )
 
 
 def parse_zeek_json(lines: Iterable[str]) -> Iterator[Conn]:
@@ -77,19 +93,20 @@ def parse_zeek_json(lines: Iterable[str]) -> Iterator[Conn]:
         if not line.strip():
             continue
         r = json.loads(line)
-        yield Conn(float(r["ts"]), r["id.orig_h"], r["id.resp_h"],
-                   _int(r["id.resp_p"]), _int(r.get("orig_bytes")))
+        yield _connection(
+            r["ts"], r["id.orig_h"], r["id.resp_h"], r["id.resp_p"], r.get("orig_bytes")
+        )
 
 
 def parse_csv(lines: Iterable[str]) -> Iterator[Conn]:
     for r in csv.DictReader(lines):
-        yield Conn(float(r["ts"]), r["src"], r["dst"], _int(r["dport"]), _int(r.get("bytes")))
+        yield _connection(r["ts"], r["src"], r["dst"], r["dport"], r.get("bytes"))
 
 
 def load(path: Path) -> list[Conn]:
     with path.open(encoding="utf-8", errors="replace") as fh:
         lines = fh.readlines()
-    first = next((l for l in lines if l.strip()), "")
+    first = next((line for line in lines if line.strip()), "")
     if first.startswith("#"):
         parser = parse_zeek_tsv
     elif first.lstrip().startswith("{"):
@@ -112,6 +129,8 @@ def _regularity(values: list[float]) -> float:
 
 
 def score_pairs(conns: list[Conn], min_conns: int = 10) -> list[BeaconResult]:
+    if min_conns < 3:
+        raise ValueError("min_conns must be at least 3")
     groups: dict[tuple[str, str, int], list[Conn]] = defaultdict(list)
     for c in conns:
         groups[(c.src, c.dst, c.dport)].append(c)
@@ -121,19 +140,32 @@ def score_pairs(conns: list[Conn], min_conns: int = 10) -> list[BeaconResult]:
         if len(items) < min_conns:
             continue
         items.sort(key=lambda c: c.ts)
-        gaps = [b.ts - a.ts for a, b in zip(items, items[1:]) if b.ts - a.ts > 0]
+        gaps = [b.ts - a.ts for a, b in pairwise(items) if b.ts - a.ts > 0]
         if len(gaps) < min_conns - 1:
             continue
         # Use the median-centred middle 80% of gaps so a few missed check-ins don't hide a beacon
         gaps_sorted = sorted(gaps)
         cut = len(gaps_sorted) // 10
-        core = gaps_sorted[cut: len(gaps_sorted) - cut] or gaps_sorted
+        core = gaps_sorted[cut : len(gaps_sorted) - cut] or gaps_sorted
         interval_score = _regularity(core)
-        size_score = _regularity([float(c.bytes_out) for c in items])
-        score = round(0.7 * interval_score + 0.3 * size_score, 3)
-        results.append(BeaconResult(src, dst, dport, len(items),
-                                    round(statistics.median(gaps), 2),
-                                    round(interval_score, 3), round(size_score, 3), score))
+        sizes = [float(c.bytes_out) for c in items if c.bytes_out is not None]
+        size_score = _regularity(sizes) if len(sizes) >= 2 else None
+        score = round(
+            interval_score if size_score is None else 0.7 * interval_score + 0.3 * size_score,
+            3,
+        )
+        results.append(
+            BeaconResult(
+                src,
+                dst,
+                dport,
+                len(items),
+                round(statistics.median(gaps), 2),
+                round(interval_score, 3),
+                round(size_score, 3) if size_score is not None else None,
+                score,
+            )
+        )
     return sorted(results, key=lambda r: r.score, reverse=True)
 
 
@@ -141,14 +173,36 @@ def score_pairs(conns: list[Conn], min_conns: int = 10) -> list[BeaconResult]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Detect beaconing in Zeek conn.log / CSV")
     ap.add_argument("logfile", type=Path)
-    ap.add_argument("--min-conns", type=int, default=10, help="minimum connections per pair (default 10)")
-    ap.add_argument("--threshold", type=float, default=0.8, help="score to flag as beacon (default 0.8)")
-    ap.add_argument("--allow", nargs="*", default=[], help="destination IPs to ignore (NTP, update servers...)")
+    ap.add_argument(
+        "--min-conns",
+        type=int,
+        default=10,
+        help="minimum connections per pair (default 10)",
+    )
+    ap.add_argument(
+        "--threshold",
+        type=float,
+        default=0.8,
+        help="score to flag as beacon (default 0.8)",
+    )
+    ap.add_argument(
+        "--allow",
+        nargs="*",
+        default=[],
+        help="destination IPs to ignore (NTP, update servers...)",
+    )
     ap.add_argument("--json", action="store_true", help="output JSON")
     args = ap.parse_args(argv)
 
-    conns = [c for c in load(args.logfile) if c.dst not in set(args.allow)]
-    flagged = [r for r in score_pairs(conns, args.min_conns) if r.score >= args.threshold]
+    if args.min_conns < 3 or not 0 <= args.threshold <= 1:
+        ap.error("--min-conns must be at least 3 and --threshold must be between 0 and 1")
+    allowed = set(args.allow)
+    try:
+        conns = [c for c in load(args.logfile) if c.dst not in allowed]
+        flagged = [r for r in score_pairs(conns, args.min_conns) if r.score >= args.threshold]
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, csv.Error) as exc:
+        print(f"Could not process {args.logfile}: {exc}", file=sys.stderr)
+        return 2
 
     if args.json:
         print(json.dumps([asdict(r) for r in flagged], indent=2))
@@ -157,7 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"{'SRC':<16}{'DST':<16}{'PORT':>6}{'CONNS':>7}{'INTERVAL':>10}{'SCORE':>7}")
         for r in flagged:
-            print(f"{r.src:<16}{r.dst:<16}{r.dport:>6}{r.connections:>7}{r.median_interval_s:>9}s{r.score:>7}")
+            print(
+                f"{r.src:<16}{r.dst:<16}{r.dport:>6}{r.connections:>7}{r.median_interval_s:>9}s{r.score:>7}"
+            )
     return 1 if flagged else 0
 
 

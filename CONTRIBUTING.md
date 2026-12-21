@@ -14,6 +14,16 @@ python -m pytest -q
 python scripts/secrets_check.py
 ```
 
+The dashboard runs with the standard library:
+
+```bash
+python scripts/serve_dashboard.py
+```
+
+Open http://127.0.0.1:8765. Keep the dashboard read-only and use only bundled,
+sanitised sample data in the public demo. CI also checks script formatting with
+Ruff 0.17.8.
+
 ## Adding a detection
 
 1. **Map it first.** Pick the MITRE ATT&CK technique and add a row to

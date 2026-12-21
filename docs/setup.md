@@ -33,7 +33,7 @@
 3. **Sensor:** Give the sensor a second NIC with **promiscuous mode = Allow All** on `lab-victim`. On VirtualBox: *Settings → Network → Adapter → Advanced → Promiscuous Mode: Allow All*.
 4. **Suricata + Zeek:** Point both at the sniffing interface. Copy `rules/suricata/local.rules` into the Suricata rules directory and add it to `suricata.yaml` under `rule-files`. Set `HOME_NET: "[10.10.20.0/24]"`.
 5. **SIEM:** Install Wazuh agents on both victims; ship Suricata `eve.json` and Zeek logs to Wazuh/Elastic.
-6. **Validate:** From Kali, run `ping` and `nmap -sn 10.10.20.0/24`. You should see traffic in Zeek `conn.log` and at least one alert in the dashboard. **Do not continue until logs flow.**
+6. **Validate:** Confirm the sensor receives permitted lab traffic and Zeek logs reach the SIEM. Connectivity alone does not establish that a detection fired. **Do not continue until logs flow.**
 7. **Snapshot every VM** (“clean-baseline”) so you can reset after each attack.
 
 ## 4. Screenshots to capture (save in `docs/screenshots/`)

@@ -47,7 +47,7 @@ selection is broader than the alert condition.
 |-------|--------|
 | ATT&CK | T1071 — Application Layer Protocol (C2 beaconing) |
 | Input | Zeek `conn.log` TSV, Zeek JSON-lines, or CSV (`ts,src,dst,dport[,bytes]`) |
-| Scoring | `score = 0.7 × interval_regularity + 0.3 × size_regularity`; regularity is `1 − coefficient of variation` over the median-centred middle 80% of gaps, so a few missed check-ins do not hide a beacon |
+| Scoring | `score = 0.7 × interval_regularity + 0.3 × size_regularity`; interval regularity uses the middle 80% of sorted gaps; with fewer than two byte counts, the score uses interval regularity alone |
 | Defaults | `--min-conns 10`, `--threshold 0.8`, `--allow` for known-good destinations (NTP, update servers) |
 | Output | Human-readable table, or `--json` for pipelines; exit code `1` if any flow is flagged, `0` otherwise |
 | Demo result | On `tests/sample_conn.log`: `10.10.20.20 → 10.10.10.10:443`, 80 connections, median interval 58.7 s, score `0.938` |

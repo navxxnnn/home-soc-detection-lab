@@ -9,9 +9,8 @@ A segmented home SOC lab for practising the full SOC analyst workflow: build the
 network, simulate attacks, detect them with custom **Suricata** and **Sigma**
 rules plus a **Python beaconing detector**, and document each investigation.
 
-> **Status:** The detection library, Python tooling, tests and CI are complete
-> and passing. Building the virtual lab and validating each rule against live
-> attack traffic is the next phase — tracked in [PROGRESS.md](PROGRESS.md).
+> **Status:** Detection tooling is implemented. CI checks rule structure and
+> runs unit tests. Live lab validation is tracked in [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -63,6 +62,21 @@ flowchart LR
 
 ## Try it in 2 minutes
 
+### Browser dashboard
+
+From the repository root, start the read-only Signal Desk dashboard:
+
+```bash
+python scripts/serve_dashboard.py
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The dashboard uses the
+bundled synthetic log, runs entirely on your machine, and needs no extra
+packages. Adjust the score threshold or allowed destinations, inspect a flow,
+and browse the rule inventory. Use `--port` to choose another local port.
+
+### Command line
+
 No VMs required — the Python tooling runs against the bundled Zeek `conn.log` sample:
 
 ```bash
@@ -70,6 +84,13 @@ pip install -r requirements.txt
 python -m pytest -q
 python scripts/beacon_detector.py tests/sample_conn.log
 python scripts/secrets_check.py
+```
+
+The sample is expected to make the detector exit with code `1` because it
+contains a flagged flow. Use `--json` to inspect structured results:
+
+```bash
+python scripts/beacon_detector.py tests/sample_conn.log --json
 ```
 
 `beacon_detector.py` on the included sample flags the simulated C2 beacon and
@@ -83,9 +104,10 @@ SRC             DST               PORT  CONNS  INTERVAL  SCORE
 How the detector works: for every `(src, dst, dport)` flow it measures interval
 regularity (jitter-tolerant, using the middle 80% of gaps), payload-size
 regularity and connection volume, then combines them into a 0–1 score
-(`0.7 × interval + 0.3 × size`). Exit code `1` means a beacon was flagged, so
-it drops straight into scripts or CI; `--json` returns machine-readable output;
-`--allow` ignores known-good destinations such as NTP or update servers.
+(`0.7 × interval + 0.3 × size`). With fewer than two byte counts, only interval
+regularity is used and JSON reports `size_score: null`. Exit codes are `0` for
+no flags, `1` for flags, and `2` for invalid input. Use `--json` for machine-readable
+output and `--allow` to ignore known-good destinations.
 
 ---
 
@@ -133,8 +155,10 @@ home-soc-detection-lab/
 │   ├── suricata/local.rules       # 7 custom rules (SID 1000001–1000031)
 │   └── sigma/                     # 6 Sigma rules (Windows + Linux)
 ├── scripts/
+│   ├── serve_dashboard.py          # Local read-only dashboard server
 │   ├── beacon_detector.py         # C2 beaconing detector for Zeek conn.log
 │   └── secrets_check.py           # Pre-push secrets and public-IP scanner
+├── dashboard/                     # Dashboard HTML, CSS and JavaScript
 ├── tests/                         # pytest: detector, parsers, rules, secrets check
 ├── reports/
 │   ├── README.md                  # Report naming and evidence policy
@@ -164,8 +188,8 @@ home-soc-detection-lab/
    (screenshots are captured during the lab phase and added to `docs/screenshots/`)
    [reports/TEMPLATE.md](reports/TEMPLATE.md).
 
-Sanitised PCAPs and investigation reports are added as each simulation is validated.
-simulation is run — no placeholder results are published ahead of the evidence.
+Sanitised PCAPs and investigation reports are added as each simulation is
+validated. No placeholder results are published ahead of the evidence.
 
 ---
 
