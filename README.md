@@ -161,10 +161,10 @@ home-soc-detection-lab/
    expected detections and PCAP capture procedure.
 3. **Validate and document** — replay captures through Suricata, confirm Sigma
    alerts in the SIEM, save sanitised evidence in `pcaps/` and
-   `docs/screenshots/`, and write each investigation from
+   (screenshots are captured during the lab phase and added to `docs/screenshots/`)
    [reports/TEMPLATE.md](reports/TEMPLATE.md).
 
-Sanitised PCAPs, screenshots and filled investigation reports are added as each
+Sanitised PCAPs and investigation reports are added as each simulation is validated.
 simulation is run — no placeholder results are published ahead of the evidence.
 
 ---
