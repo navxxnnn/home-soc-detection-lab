@@ -25,7 +25,7 @@ contain real evidence from the lab.
 | IR-08 | Encoded PowerShell | T1059.001 | Sigma `win_powershell_encoded_command` | Planned |
 
 When a report is completed, link it from
-[../mitre-mapping.md](../mitre-mapping.md).
+[the ATT&CK mapping](../mitre-mapping.md).
 
 ## Evidence rules
 
