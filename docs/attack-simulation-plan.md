@@ -11,7 +11,7 @@
 | 5 | C2 beaconing | Sliver / Metasploit | T1071 | Windows | `scripts/beacon_detector.py` on Zeek conn.log | `pcaps/05-beacon.pcap` |
 | 6 | Lateral movement | Atomic Red Team | T1021 | Windows | Sigma `win_remote_service_install`, `win_rdp_logon_from_lab_attacker` | `pcaps/06-lateral.pcap` |
 | 7 | Payload download | Simulated web server | T1566 / T1105 | Windows | Suricata `LAB PE download`, Sigma `win_certutil_download` | `pcaps/07-download.pcap` |
-| 8 | Encoded PowerShell | Atomic Red Team T1059.001 | T1059.001 | Windows | Sigma `win_powershell_encoded_command` | n/a (host logs) |
+| 8 | Encoded PowerShell | Atomic Red Team T1059.001 | T1059.001 | Windows | Sigma `win_powershell_encoded_command` | `pcaps/08-powershell.pcap` |
 
 ## Capture procedure (on the sensor)
 ```bash

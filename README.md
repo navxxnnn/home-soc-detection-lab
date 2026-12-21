@@ -199,7 +199,15 @@ home-soc-detection-lab/
 ├── tests/                         # pytest: detector, parsers, rules, secrets check
 ├── reports/
 │   ├── README.md                  # Report naming and evidence policy
-│   └── TEMPLATE.md                # Investigation report template
+│   ├── TEMPLATE.md                # Investigation report template
+│   ├── 01-port-scan.md            # IR-01: Port scan (T1046)
+│   ├── 02-ssh-brute-force.md      # IR-02: SSH brute force (T1110)
+│   ├── 03-c2-beaconing.md         # IR-03: C2 beaconing (T1071)
+│   ├── 04-rdp-brute-force.md      # IR-04: RDP brute force (T1110)
+│   ├── 05-dns-tunneling.md        # IR-05: DNS tunneling (T1071.004)
+│   ├── 06-lateral-movement.md     # IR-06: Lateral movement (T1021.x)
+│   ├── 07-download.md             # IR-07: Payload download (T1105/T1566)
+│   └── 08-encoded-powershell.md   # IR-08: Encoded PowerShell (T1059.001)
 ├── pcaps/README.md                # PCAP handling and sanitisation policy
 ├── mitre-mapping.md               # ATT&CK technique → detection matrix
 ├── PROGRESS.md                    # Roadmap and current status
