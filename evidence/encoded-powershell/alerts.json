@@ -1,0 +1,20 @@
+[{
+  "title": "Suspicious PowerShell Encoded Command",
+  "id": "7c1e4f6a-2b3d-4c5e-8f90-1a2b3c4d5e01",
+  "description": "Detects PowerShell launched with a Base64-encoded command, often used to hide payloads.",
+  "sigmafile": "",
+  "sigma": [
+    "SELECT * FROM logs WHERE Channel='Microsoft-Windows-Sysmon/Operational' AND (EventID=1 AND ((Image LIKE '%\\\\powershell.exe' ESCAPE '\\' OR Image LIKE '%\\\\pwsh.exe' ESCAPE '\\') AND (CommandLine LIKE '% -enc %' ESCAPE '\\' OR CommandLine LIKE '% -e %' ESCAPE '\\' OR CommandLine LIKE '% -EncodedCommand %' ESCAPE '\\' OR CommandLine LIKE '% -ec %' ESCAPE '\\')))"
+  ],
+  "rule_level": "medium",
+  "tags": [
+    "attack.execution",
+    "attack.t1059.001"
+  ],
+  "count": 1
+,
+  "matches": [
+{"row_id":1,"Channel":"Microsoft-Windows-Sysmon/Operational","CommandLine":"powershell.exe -NoProfile -EncodedCommand [REDACTED]","Computer":"lab-win-01","EventID":1,"Image":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe","OriginalLogfile":"events.jsonl","UtcTime":"2026-01-01 12:00:00.000"}
+
+  ]
+}]

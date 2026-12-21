@@ -13,6 +13,39 @@ rules plus a **Python beaconing detector**, and document each investigation.
 > **Status:** Detection tooling is implemented. CI checks rule structure and
 > runs unit tests. Live lab validation is tracked in [PROGRESS.md](PROGRESS.md).
 
+## Detection walkthrough: Encoded PowerShell
+
+The [Encoded PowerShell Sigma rule](rules/sigma/win_powershell_encoded_command.yml)
+maps to [ATT&CK T1059.001](https://attack.mitre.org/techniques/T1059/001/).
+It matches a PowerShell image and an encoded-command switch in the command line.
+
+**Matching event** — synthetic Sysmon process creation, with the argument redacted:
+
+```json
+{"EventID":1,"Image":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe","CommandLine":"powershell.exe -NoProfile -EncodedCommand [REDACTED]"}
+```
+
+**Generated alert** — the actual [Zircolite replay output](evidence/encoded-powershell/alerts.json)
+for that event included:
+
+```json
+{"title":"Suspicious PowerShell Encoded Command","rule_level":"medium","tags":["attack.execution","attack.t1059.001"],"count":1}
+```
+
+This is an **offline detection replay**, not a live SIEM alert. The
+[replay report](reports/08-encoded-powershell.md) records the tool, inputs and
+reproduction steps. A live SIEM capture remains to be collected.
+
+**Benign comparison** — this event lacks an encoded-command switch and did not
+match in the replay:
+
+```json
+{"EventID":1,"Image":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe","CommandLine":"powershell.exe -NoProfile -File C:\\Lab\\inventory.ps1"}
+```
+
+**Limitation:** Legitimate administration tools can also use encoded commands.
+Review the parent process, account and change history before escalating.
+
 ---
 
 ## What this project demonstrates
