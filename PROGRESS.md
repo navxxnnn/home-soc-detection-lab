@@ -19,7 +19,7 @@ validating each rule against live attack traffic, then publishing the evidence
 | Repository polish | README, roadmap, contributing guide, security policy, report template, license | ✅ Done |
 | Lab build | pfSense/OPNsense, Kali, Windows + Ubuntu victims, sensor, SIEM | 🔜 Next |
 | Attack simulation & capture | Run the 8 planned simulations, save sanitised PCAPs, confirm each rule fires | 🔜 Planned |
-| Investigation write-ups | 3+ filled reports and screenshots from real lab runs | 🔜 Planned |
+| Investigation write-ups | 8 report templates written; filled reports from real lab runs pending | ⚠️ Templates ready |
 
 ## Phase checklist
 
@@ -35,7 +35,8 @@ validating each rule against live attack traffic, then publishing the evidence
 - [ ] Lab runs and logs from both victims reach the SIEM
 - [ ] At least 5 attacks simulated and sanitised PCAPs saved in `pcaps/`
 - [ ] Each rule verified against captured traffic (alert JSON / SIEM screenshot)
-- [ ] 3+ investigation reports written from [reports/TEMPLATE.md](reports/TEMPLATE.md)
+- [x] 8 investigation report templates written (`reports/01-*.md` through `08-*.md`)
+- [ ] 3+ investigation reports filled with real lab data
 - [ ] Screenshots added to `docs/screenshots/`
 - [ ] Repository topics, description and website set on GitHub
 
