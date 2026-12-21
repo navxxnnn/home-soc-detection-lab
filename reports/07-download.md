@@ -1,4 +1,7 @@
-# Investigation Report: Payload Download / Phishing
+# Investigation Report: Payload Download
+
+> **Draft template:** The timeline, alerts and tuning below are examples to
+> replace with observed evidence. No live lab run is recorded here.
 
 | Field | Value |
 |-------|-------|
@@ -6,8 +9,8 @@
 | Date (UTC) | <FILL_IN: YYYY-MM-DD> |
 | Analyst | Naveen Kumar H |
 | Severity | High |
-| MITRE ATT&CK | T1105 - Ingress Tool Transfer, T1566 - Phishing |
-| Status | Closed (lab simulation) |
+| MITRE ATT&CK | T1105 - Ingress Tool Transfer |
+| Status | Draft |
 
 ## 1. Summary (what)
 Payload download activity from simulated web server to Windows victim was detected by Suricata sids 1000030 and 1000031, and Sigma rule `win_certutil_download`.

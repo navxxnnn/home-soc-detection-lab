@@ -34,28 +34,18 @@ validating each rule against live attack traffic, then publishing the evidence
 
 - [ ] Lab runs and logs from both victims reach the SIEM
 - [ ] At least 5 attacks simulated and sanitised PCAPs saved in `pcaps/`
-- [ ] Each rule verified against captured traffic (alert JSON / SIEM screenshot)
+- [ ] Each rule verified using its appropriate source: PCAP, endpoint event or Zeek connection log; save SIEM alerts where applicable
 - [x] 8 investigation report templates written (`reports/01-*.md` through `08-*.md`)
 - [ ] 3+ investigation reports filled with real lab data
 - [ ] Screenshots added to `docs/screenshots/`
 - [ ] Repository topics, description and website set on GitHub
 
-## Tracking rules validated in the lab
+## Evidence status
 
-| # | Simulation | Expected detection(s) | Validated |
-|---|------------|-----------------------|-----------|
-| 1 | Port scan (Nmap) | Suricata sid 1000010 | ☐ |
-| 2 | SSH brute force (Hydra) | Suricata sid 1000001, Sigma `lnx_sshd_failed_password` | ☐ |
-| 3 | RDP brute force (Hydra) | Suricata sid 1000002, Sigma `win_failed_logon_bruteforce` | ☐ |
-| 4 | DNS tunneling (dnscat2 / iodine) | Suricata sid 1000020, 1000021 | ☐ |
-| 5 | C2 beaconing (Sliver / Metasploit) | `scripts/beacon_detector.py` | ☐ |
-| 6 | Lateral movement (Atomic Red Team) | Sigma `win_remote_service_install`, `win_rdp_logon_from_lab_attacker` | ☐ |
-| 7 | Payload download (simulated web server) | Suricata sid 1000030, 1000031, Sigma `win_certutil_download` | ☐ |
-| 8 | Encoded PowerShell (Atomic Red Team) | Sigma `win_powershell_encoded_command` | ☐ |
-
-The [Encoded PowerShell replay](reports/08-encoded-powershell.md) produced one
-offline Zircolite match from synthetic events. The checkbox tracks live lab
-validation and remains open.
+See the [detection table](README.md#detections) for each rule's status.
+Encoded PowerShell has a synthetic offline Zircolite replay; the beacon
+detector has a synthetic Zeek sample and unit tests. No live SIEM capture
+or PCAP replay is recorded. Report templates 01–07 remain drafts.
 
 See [docs/attack-simulation-plan.md](docs/attack-simulation-plan.md) for the
 full simulation procedure and run-log template.

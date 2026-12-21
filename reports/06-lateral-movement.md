@@ -1,5 +1,8 @@
 # Investigation Report: Lateral Movement
 
+> **Draft template:** The timeline, alerts and tuning below are examples to
+> replace with observed evidence. No live lab run is recorded here.
+
 | Field | Value |
 |-------|-------|
 | Report ID | IR-06 |
@@ -7,7 +10,7 @@
 | Analyst | Naveen Kumar H |
 | Severity | High |
 | MITRE ATT&CK | T1021.001 - Remote Desktop Protocol, T1021.002 - SMB/Windows Admin Shares, T1569.002 - Service Execution |
-| Status | Closed (lab simulation) |
+| Status | Draft |
 
 ## 1. Summary (what)
 Lateral movement activity from compromised Windows victim was detected by Sigma rules `win_remote_service_install` and `win_rdp_logon_from_lab_attacker` (Event ID 7045 service install, Event ID 4624 LogonType 10 from attacker subnet).

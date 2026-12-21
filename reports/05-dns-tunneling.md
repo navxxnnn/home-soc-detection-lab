@@ -1,5 +1,8 @@
 # Investigation Report: DNS Tunneling
 
+> **Draft template:** The timeline, alerts and tuning below are examples to
+> replace with observed evidence. No live lab run is recorded here.
+
 | Field | Value |
 |-------|-------|
 | Report ID | IR-05 |
@@ -7,7 +10,7 @@
 | Analyst | Naveen Kumar H |
 | Severity | Medium |
 | MITRE ATT&CK | T1071.004 - Application Layer Protocol: DNS |
-| Status | Closed (lab simulation) |
+| Status | Draft |
 
 ## 1. Summary (what)
 DNS tunneling activity from Ubuntu victim (10.10.20.30) using dnscat2 / iodine was detected by Suricata sids 1000020 and 1000021 (long DNS query labels and high DNS query rate).
