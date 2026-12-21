@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signal Desk | Home SOC Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">◈</span><div><strong>Signal Desk</strong><small>HOME SOC LAB</small></div></div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav aria-label="Workspace">
+        <button class="nav-item active" data-page="overview" aria-current="page"><span>▦</span> Network overview</button>
+        <button class="nav-item" data-page="library"><span>◇</span> Detection library</button>
+        <button class="nav-item" data-page="guide"><span>▤</span> Lab guide</button>
+      </nav>
+      <div class="side-footer"><span class="dot"></span><div><strong>Local workspace</strong><small>Bundled sample data</small></div></div>
+    </aside>
+    <main>
+      <header class="topbar"><div>Security workspace <span class="slash">/</span> <strong id="crumb">Network overview</strong></div><span class="pill"><span class="dot"></span> Demo dataset</span></header>
+      <div class="content">
+        <div class="error" id="error" role="alert" hidden></div>
+        <section id="overview" class="page">
+          <div class="heading"><div class="eyebrow">NETWORK INTELLIGENCE</div><h1>Network overview</h1><p>Explore connection patterns and review potential beaconing in the lab sample.</p></div>
+          <div class="metrics">
+            <article class="metric"><span>Connections</span><strong id="connections">—</strong><small>In current view</small></article>
+            <article class="metric"><span>Observed flows</span><strong id="pairs">—</strong><small>Source / destination / port</small></article>
+            <article class="metric accent"><span>Flagged flows</span><strong id="flagged">—</strong><small>Above score threshold</small></article>
+            <article class="metric"><span>Detection rules</span><strong id="rules">—</strong><small id="engines">Rule inventory</small></article>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-head"><div><h2>Connection activity</h2><p>Connections grouped across the sample time window</p></div>
+              <div class="legend"><span><i class="other"></i> Other</span><span><i class="flag"></i> Flagged flow</span></div></div>
+            <div id="chart" class="chart" role="img" aria-label="Connection activity by time interval"></div>
+          </div>
+          <div class="panel controls">
+            <div class="panel-head"><div><h2>Scoring controls</h2><p>Adjust the detection criteria for this view.</p></div><button id="reset" class="secondary">Reset</button></div>
+            <div class="control-grid">
+              <label>Score threshold <output id="threshold-value">0.80</output><input id="threshold" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+              <label>Minimum connections<input id="minimum" type="number" min="3" max="10000" value="10"></label>
+              <label>Allowed destinations<input id="allow" type="text" placeholder="Optional IPs, comma separated"></label>
+            </div>
+            <button id="apply" class="primary">Apply settings</button>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Scored flows</h2><p>Select a row to inspect its scoring details.</p></div><label class="filter"><input type="checkbox" id="only-flagged"> Flagged only</label></div>
+            <div class="table-wrap"><table><thead><tr><th>Source</th><th>Destination</th><th>Port</th><th>Connections</th><th>Score</th><th>Status</th></tr></thead><tbody id="flow-rows"></tbody></table></div>
+            <div id="details" class="details" aria-live="polite">Select a flow to see its scoring details.</div>
+          </div>
+          <p class="footnote">Scores are heuristics. Review context before treating a flagged flow as malicious.</p>
+        </section>
+        <section id="library" class="page" hidden>
+          <div class="heading"><div class="eyebrow">DETECTION ENGINEERING</div><h1>Detection library</h1><p>Browse the rules committed to this repository and their ATT&amp;CK mappings.</p></div>
+          <div class="panel"><div class="panel-head"><div><h2>Rule inventory</h2><p id="rule-count">Loading inventory</p></div><select id="engine-filter" aria-label="Filter by engine"><option>All engines</option><option>Suricata</option><option>Sigma</option></select></div>
+            <input id="rule-search" class="search" type="search" placeholder="Search rule name or technique" aria-label="Search rules">
+            <div id="rule-list" class="rule-list"></div>
+          </div>
+        </section>
+        <section id="guide" class="page" hidden>
+          <div class="heading"><div class="eyebrow">WORKSPACE REFERENCE</div><h1>Lab guide</h1><p>Find the setup, evidence and validation documentation for this lab.</p></div>
+          <div class="panel"><h2>Validation status</h2><p>The dashboard uses a bundled synthetic connection log. Live lab detection validation and investigation reports are tracked separately.</p>
+            <div class="guide-links">
+              <a href="https://github.com/navxxnnn/home-soc-detection-lab/blob/main/docs/setup.md" target="_blank" rel="noreferrer"><strong>Lab setup ↗</strong><small>Network plan and build notes</small></a>
+              <a href="https://github.com/navxxnnn/home-soc-detection-lab/blob/main/docs/detection-catalog.md" target="_blank" rel="noreferrer"><strong>Detection catalog ↗</strong><small>Rule rationale and tuning notes</small></a>
+              <a href="https://github.com/navxxnnn/home-soc-detection-lab/blob/main/PROGRESS.md" target="_blank" rel="noreferrer"><strong>Project roadmap ↗</strong><small>Evidence and validation status</small></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="detail-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <button id="dialog-back" class="secondary" hidden>← Back</button>
+      <button id="dialog-close" class="secondary" aria-label="Close details">Close ×</button>
+    </div>
+    <div id="dialog-content"></div>
+  </dialog>
+</body>
+</html>
