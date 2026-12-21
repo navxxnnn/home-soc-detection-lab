@@ -10,6 +10,7 @@ Runs all local validation checks for the Home SOC Detection Lab:
 
 Exit code 0 if all checks pass, 1 otherwise.
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -21,9 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run(cmd: list[str], label: str) -> bool:
     """Run a command and print its output. Return True if exit code is 0."""
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"RUNNING: {label}")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
     try:
         result = subprocess.run(
             cmd,
@@ -49,20 +50,30 @@ def main() -> int:
     checks: list[tuple[list[str], str]] = [
         (["python", "-m", "pytest", "-q"], "pytest test suite"),
         (["python", "scripts/secrets_check.py"], "secrets_check.py"),
-        (["python", "scripts/beacon_detector.py", "tests/sample_conn.log"], "beacon_detector.py demo"),
+        (
+            ["python", "scripts/beacon_detector.py", "tests/sample_conn.log"],
+            "beacon_detector.py demo",
+        ),
     ]
 
     # Optional Suricata rule lint (only if suricata binary exists)
-    suricata_cmd = ["suricata", "-T", "-c", "/etc/suricata/suricata.yaml", "-S", "rules/suricata/local.rules"]
+    suricata_cmd = [
+        "suricata",
+        "-T",
+        "-c",
+        "/etc/suricata/suricata.yaml",
+        "-S",
+        "rules/suricata/local.rules",
+    ]
     checks.append((suricata_cmd, "Suricata rule syntax check (optional)"))
 
     results = [run(cmd, label) for cmd, label in checks]
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     passed = sum(results)
     total = len(results)
     print(f"VALIDATION SUMMARY: {passed}/{total} checks passed")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
     if all(results):
         print("🎉 All automated validation checks PASSED.")

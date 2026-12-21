@@ -11,7 +11,7 @@ network, simulate attacks, detect them with custom **Suricata** and **Sigma**
 rules plus a **Python beaconing detector**, and document each investigation.
 
 > **Status:** Detection tooling is implemented. CI checks rule structure and
-> runs unit tests. Live lab validation is tracked in [PROGRESS.md](PROGRESS.md).
+> runs unit tests. Evidence status is tracked below and in [PROGRESS.md](PROGRESS.md).
 
 ## Detection walkthrough: Encoded PowerShell
 
@@ -19,7 +19,7 @@ The [Encoded PowerShell Sigma rule](rules/sigma/win_powershell_encoded_command.y
 maps to [ATT&CK T1059.001](https://attack.mitre.org/techniques/T1059/001/).
 It matches a PowerShell image and an encoded-command switch in the command line.
 
-**Matching event** — synthetic Sysmon process creation, with the argument redacted:
+**[Matching event](evidence/encoded-powershell/events.jsonl#L1)** — synthetic Sysmon process creation, with the argument redacted:
 
 ```json
 {"EventID":1,"Image":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe","CommandLine":"powershell.exe -NoProfile -EncodedCommand [REDACTED]"}
@@ -36,7 +36,14 @@ This is an **offline detection replay**, not a live SIEM alert. The
 [replay report](reports/08-encoded-powershell.md) records the tool, inputs and
 reproduction steps. A live SIEM capture remains to be collected.
 
-**Benign comparison** — this event lacks an encoded-command switch and did not
+**Backend and mapping:** Zircolite uses the Sigma SQLite backend and Sysmon
+pipeline. The fixture supplies Sysmon Event ID 1 with the Sysmon Operational
+channel; Sigma Image and CommandLine map to the JSON Image and CommandLine
+columns. The generated SQL and matching row are in the alert JSON. See the
+[matching and non-matching fixtures](evidence/encoded-powershell/events.jsonl).
+A match shows an encoded-command invocation, not malicious intent.
+
+**[Benign comparison](evidence/encoded-powershell/events.jsonl#L2)** — this event lacks an encoded-command switch and did not
 match in the replay:
 
 ```json
@@ -62,6 +69,9 @@ Review the parent process, account and change history before escalating.
 ---
 
 ## Architecture
+
+Proposed topology; the deployed stack has not been verified. See the
+[setup guide](docs/setup.md) for evidence and ingestion checks.
 
 ```mermaid
 flowchart LR
@@ -154,28 +164,26 @@ Every detection is mapped to MITRE ATT&CK in [mitre-mapping.md](mitre-mapping.md
 and explained (logic, false positives, tuning) in
 [docs/detection-catalog.md](docs/detection-catalog.md).
 
-| Detection | Engine | Technique | ATT&CK | Automated validation |
-|-----------|--------|-----------|--------|----------------------|
-| LAB TCP SYN port scan | Suricata | Network Service Discovery | T1046 | Rule lint + mapping check (CI) |
-| LAB SSH brute force | Suricata | Brute Force | T1110 | Rule lint + mapping check (CI) |
-| LAB RDP brute force | Suricata | Brute Force | T1110 | Rule lint + mapping check (CI) |
-| LAB DNS long query label | Suricata | Application Layer Protocol: DNS | T1071.004 | Rule lint + mapping check (CI) |
-| LAB High DNS query rate | Suricata | Application Layer Protocol: DNS | T1071.004 | Rule lint + mapping check (CI) |
-| LAB HTTP request for executable or script | Suricata | Ingress Tool Transfer | T1105 | Rule lint + mapping check (CI) |
-| LAB PE executable downloaded over HTTP | Suricata | Ingress Tool Transfer | T1105 | Rule lint + mapping check (CI) |
-| [Encoded PowerShell](rules/sigma/win_powershell_encoded_command.yml) | Sigma | PowerShell | T1059.001 | Schema + condition check (CI) |
-| [Windows failed logons](rules/sigma/win_failed_logon_bruteforce.yml) | Sigma | Brute Force | T1110 | Schema + condition check (CI) |
-| [Linux SSH failed password](rules/sigma/lnx_sshd_failed_password.yml) | Sigma | Brute Force | T1110 | Schema + condition check (CI) |
-| [RDP logon from attacker subnet](rules/sigma/win_rdp_logon_from_lab_attacker.yml) | Sigma | Remote Desktop Protocol | T1021.001 | Schema + condition check (CI) |
-| [Remote service install](rules/sigma/win_remote_service_install.yml) | Sigma | SMB/Admin Shares, Service Execution | T1021.002 / T1569.002 | Schema + condition check (CI) |
-| [Certutil download](rules/sigma/win_certutil_download.yml) | Sigma | Ingress Tool Transfer | T1105 | Schema + condition check (CI) |
-| [Beacon detector](scripts/beacon_detector.py) | Python | Application Layer Protocol (C2) | T1071 | Unit tests + sample demo (CI) |
+| Detection | Engine | ATT&CK context | Evidence status |
+|---|---|---|---|
+| [TCP SYN burst](rules/suricata/local.rules) | Suricata | T1046 | Draft |
+| [SSH connection burst](rules/suricata/local.rules) | Suricata | T1110 (hypothesis) | Draft |
+| [RDP connection burst](rules/suricata/local.rules) | Suricata | T1110 (hypothesis) | Draft |
+| [DNS long-label anomaly](rules/suricata/local.rules) | Suricata | T1071.004 (hypothesis) | Draft |
+| [High DNS query rate](rules/suricata/local.rules) | Suricata | T1071.004 (hypothesis) | Draft |
+| [HTTP executable or script request](rules/suricata/local.rules) | Suricata | T1105 (hypothesis) | Draft |
+| [HTTP PE header response](rules/suricata/local.rules) | Suricata | T1105 (hypothesis) | Draft |
+| [Encoded PowerShell](rules/sigma/win_powershell_encoded_command.yml) | Sigma | T1059.001 | Fixture-tested: [replay](reports/08-encoded-powershell.md) |
+| [Windows failed logons](rules/sigma/win_failed_logon_bruteforce.yml) | Sigma | T1110 | Draft |
+| [Linux SSH failed password](rules/sigma/lnx_sshd_failed_password.yml) | Sigma | T1110 | Draft |
+| [RDP logon from attacker subnet](rules/sigma/win_rdp_logon_from_lab_attacker.yml) | Sigma | T1021.001 | Draft |
+| [Remote service install](rules/sigma/win_remote_service_install.yml) | Sigma | T1021.002 / T1569.002 | Draft |
+| [Certutil download](rules/sigma/win_certutil_download.yml) | Sigma | T1105 | Draft |
+| [Beacon scoring](scripts/beacon_detector.py) | Python | T1071 (hypothesis) | Fixture-tested: [sample](tests/sample_conn.log), [tests](tests/test_beacon_detector.py) |
 
-> **Validation status:** CI verifies rule structure, Sigma logic references and
-> ATT&CK mapping on every push. Firing each rule against captured attack
-> traffic (Suricata `eve.json`, SIEM alerts, PCAPs) happens during the lab
-> simulation phase — see [PROGRESS.md](PROGRESS.md) and
-> [docs/attack-simulation-plan.md](docs/attack-simulation-plan.md).
+**Status:** Draft = rule exists; CI structural checks do not prove a match. Fixture-tested = a recorded offline fixture or sample exercise. SIEM-verified = an alert captured from the configured SIEM with its source event and mapping. No rule is currently SIEM-verified. Suricata needs PCAP replay, Sigma needs endpoint events, and the beacon detector needs Zeek connection logs. See [progress](PROGRESS.md) and [detection logic](docs/detection-catalog.md).
+
+Connection bursts do not establish authentication failures. DNS anomalies do not establish tunneling or C2. HTTP file requests or PE headers do not establish phishing or malicious intent.
 
 ---
 
@@ -234,7 +242,7 @@ home-soc-detection-lab/
    [reports/TEMPLATE.md](reports/TEMPLATE.md).
 
 Sanitised PCAPs and investigation reports are added as each simulation is
-validated. No placeholder results are published ahead of the evidence.
+validated. Report templates remain drafts until evidence is attached.
 
 ---
 

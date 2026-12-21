@@ -1,5 +1,8 @@
 # Investigation Report: C2 Beaconing
 
+> **Draft template:** The timeline, alerts and tuning below are examples to
+> replace with observed evidence. No live lab run is recorded here.
+
 | Field | Value |
 |-------|-------|
 | Report ID | IR-03 |
@@ -7,7 +10,7 @@
 | Analyst | Naveen Kumar H |
 | Severity | High |
 | MITRE ATT&CK | T1071 - Application Layer Protocol |
-| Status | Closed (lab simulation) |
+| Status | Draft |
 
 ## 1. Summary (what)
 C2-style beaconing from Windows victim (10.10.20.20) to attacker C2 (10.10.10.10:443) was detected by `scripts/beacon_detector.py` on Zeek conn.log with score 0.938.

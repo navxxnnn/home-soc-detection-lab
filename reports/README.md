@@ -1,23 +1,18 @@
 # Investigation Reports
 
-Reports are written **after** a simulation from
-[docs/attack-simulation-plan.md](../docs/attack-simulation-plan.md) has been run
-and its detection validated against captured traffic. Each report follows
-[TEMPLATE.md](TEMPLATE.md) and records what actually happened — observed
-timestamps, alert JSON, rule tuning and lessons learned.
+Reports 01–07 are draft templates; their paths and planned captures do not
+establish that a simulation ran. Report 08 documents an offline fixture replay.
 
-## Completed investigation reports
-
-| Report | Attack | ATT&CK | Detection(s) | PCAP | Status |
-|--------|--------|--------|--------------|------|--------|
-| IR-01 | Port scan | T1046 | Suricata sid 1000010 | `pcaps/01-portscan.pcap` | Written |
-| IR-02 | SSH brute force | T1110 | Suricata sid 1000001, Sigma `lnx_sshd_failed_password` | `pcaps/02-ssh-bruteforce.pcap` | Written |
-| IR-03 | C2 beaconing | T1071 | `scripts/beacon_detector.py` | `pcaps/05-beacon.pcap` | Written |
-| IR-04 | RDP brute force | T1110 | Suricata sid 1000002, Sigma `win_failed_logon_bruteforce` | `pcaps/03-rdp-bruteforce.pcap` | Written |
-| IR-05 | DNS tunneling | T1071.004 | Suricata sid 1000020, 1000021 | `pcaps/04-dns-tunnel.pcap` | Written |
-| IR-06 | Lateral movement | T1021.001, T1021.002, T1569.002 | Sigma `win_remote_service_install`, `win_rdp_logon_from_lab_attacker` | `pcaps/06-lateral.pcap` | Written |
-| IR-07 | Payload download / phishing | T1105, T1566 | Suricata sid 1000030, 1000031, Sigma `win_certutil_download` | `pcaps/07-download.pcap` | Written |
-| IR-08 | Encoded PowerShell | T1059.001 | Sigma `win_powershell_encoded_command` | `pcaps/08-powershell.pcap` | Written |
+| Report | Subject | Status |
+|---|---|---|
+| [IR-01](01-port-scan.md) | Port scan | Draft |
+| [IR-02](02-ssh-brute-force.md) | SSH connection bursts and authentication failures | Draft |
+| [IR-03](03-c2-beaconing.md) | Beacon scoring | Draft |
+| [IR-04](04-rdp-brute-force.md) | RDP connection bursts and authentication failures | Draft |
+| [IR-05](05-dns-tunneling.md) | DNS anomalies | Draft |
+| [IR-06](06-lateral-movement.md) | Remote logons and service installs | Draft |
+| [IR-07](07-download.md) | HTTP file transfer | Draft |
+| [IR-08](08-encoded-powershell.md) | Encoded PowerShell | Fixture-tested |
 
 ## Naming convention
 
