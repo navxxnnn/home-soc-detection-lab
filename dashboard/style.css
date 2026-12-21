@@ -90,3 +90,21 @@ tbody tr:hover,tbody tr.selected{background:#edf7f5}
 .error{background:#fff0e9;color:#8e3515;border:1px solid #e6b7a5;border-radius:9px;padding:12px;margin-bottom:16px}
 @media(max-width:1000px){.shell{grid-template-columns:190px minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.control-grid{grid-template-columns:1fr 1fr}.control-grid label:last-child{grid-column:1/-1}}
 @media(max-width:680px){.shell{display:block}.sidebar{min-height:0;padding:14px 16px}.brand{padding:0 0 14px}.nav-label,.side-footer{display:none}nav{display:flex;overflow:auto}.nav-item{white-space:nowrap;padding:8px}.nav-item span{width:19px}.topbar{height:48px}.content{padding:22px 14px}.panel{padding:15px}.metric{padding:13px}.control-grid{grid-template-columns:1fr}.control-grid label:last-child{grid-column:auto}.chart{height:160px}}
+
+.rule-link{border:0;background:none;color:#096d68;font-weight:700;text-align:left;padding:0;text-decoration:underline;text-underline-offset:3px}
+.technique-link{border:1px solid #a8d6cc;background:#e5f5f0;color:#096b59;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+.technique-link:hover,.rule-link:hover{color:#034b45;background:#d4eee7}
+#detail-dialog{width:min(720px,calc(100% - 28px));max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:24px;color:var(--ink);background:white;box-shadow:0 20px 70px #102b3940}
+#detail-dialog::backdrop{background:#102b3977}
+.dialog-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:16px}
+#dialog-close{margin-left:auto}
+#dialog-title{font-size:27px;letter-spacing:-.045em}
+#dialog-content h3{font-size:15px;margin:22px 0 9px}
+.detail-description{color:var(--muted);line-height:1.55;margin:10px 0}
+.detail-tags{display:flex;gap:7px;margin:12px 0}
+.detail-external{display:inline-block;color:#096d68;font-weight:650;margin-top:8px}
+.rule-source{background:#102b39;color:#d8eee9;border-radius:10px;padding:16px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5}
+.related-rules{display:grid;gap:8px}
+.related-rule{border:1px solid var(--line);border-radius:9px;background:#f6f9fa;text-align:left;padding:12px;color:var(--ink)}
+.related-rule:hover{background:#e5f5f0;border-color:#a8d6cc}
+.related-rule small{display:block;color:var(--muted);margin-top:3px}

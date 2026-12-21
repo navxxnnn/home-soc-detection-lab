@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 let data = null;
 let selected = null;
+let detailHistory = [];
 const pageNames = {overview: "Network overview", library: "Detection library", guide: "Lab guide"};
 
 function element(tag, text, className) {
@@ -109,13 +110,93 @@ function renderRules() {
   if (!rules.length) list.appendChild(element("p", "No matching rules."));
   rules.forEach((rule) => {
     const card = element("article", undefined, "rule-card"), info = element("div");
-    info.appendChild(element("strong", rule.name));
+    const title = element("button", rule.name, "rule-link");
+    title.addEventListener("click", () => openDetail({type:"rule", id:rule.id}));
+    info.appendChild(title);
     info.appendChild(element("small", rule.file + (rule.sid ? " · SID " + rule.sid : "")));
     const tags = element("div", undefined, "rule-tags");
-    [rule.engine, ...rule.techniques].forEach((tag) => tags.appendChild(element("span", tag, "badge")));
+    tags.appendChild(element("span", rule.engine, "badge"));
+    rule.techniques.forEach((tag) => tags.appendChild(techniqueButton(tag)));
+    const view = element("button", "View details →", "secondary");
+    view.addEventListener("click", () => openDetail({type:"rule", id:rule.id}));
+    tags.appendChild(view);
     card.append(info, tags); list.appendChild(card);
   });
 }
+
+function techniqueButton(id) {
+  const button = element("button", id, "technique-link");
+  button.setAttribute("aria-label", "Explore ATT&CK technique " + id);
+  button.addEventListener("click", () => openDetail({type:"technique", id}));
+  return button;
+}
+
+function techniqueUrl(id) {
+  if (!/^T\d{4}(?:\.\d{3})?$/.test(id)) return null;
+  return "https://attack.mitre.org/techniques/" + id.split(".").join("/") + "/";
+}
+
+function openDetail(view, push = true) {
+  if (!data) return;
+  const dialog = $("detail-dialog"), content = $("dialog-content");
+  if (!dialog.open) detailHistory = [];
+  if (push) detailHistory.push(view);
+  content.replaceChildren();
+  $("dialog-back").hidden = detailHistory.length < 2;
+  if (view.type === "rule") {
+    const rule = data.rules.find((item) => item.id === view.id);
+    if (!rule) return;
+    content.appendChild(element("div", rule.engine + " RULE", "eyebrow"));
+    const heading = element("h2", rule.name); heading.id = "dialog-title";
+    content.appendChild(heading);
+    content.appendChild(element("p", rule.description, "detail-description"));
+    const tags = element("div", undefined, "detail-tags");
+    rule.techniques.forEach((id) => tags.appendChild(techniqueButton(id)));
+    content.appendChild(tags);
+    const sourceLink = element("a", "View source on GitHub ↗", "detail-external");
+    sourceLink.href = "https://github.com/navxxnnn/home-soc-detection-lab/blob/main/" + rule.file;
+    sourceLink.target = "_blank"; sourceLink.rel = "noreferrer";
+    content.appendChild(sourceLink);
+    content.appendChild(element("h3", "Rule source"));
+    const code = element("pre", rule.source, "rule-source");
+    code.tabIndex = 0; content.appendChild(code);
+  } else {
+    const related = data.rules.filter((rule) => rule.techniques.includes(view.id));
+    content.appendChild(element("div", "ATT&CK TECHNIQUE", "eyebrow"));
+    const heading = element("h2", view.id); heading.id = "dialog-title";
+    content.appendChild(heading);
+    content.appendChild(element("p", related.length + " related rules in this repository.", "detail-description"));
+    const url = techniqueUrl(view.id);
+    if (url) {
+      const link = element("a", "Open MITRE ATT&CK reference ↗", "detail-external");
+      link.href = url; link.target = "_blank"; link.rel = "noreferrer";
+      content.appendChild(link);
+    }
+    content.appendChild(element("h3", "Related detections"));
+    const list = element("div", undefined, "related-rules");
+    related.forEach((rule) => {
+      const button = element("button", undefined, "related-rule");
+      button.appendChild(element("strong", rule.name));
+      button.appendChild(element("small", rule.engine + " · " + rule.file));
+      button.addEventListener("click", () => openDetail({type:"rule", id:rule.id}));
+      list.appendChild(button);
+    });
+    content.appendChild(list);
+  }
+  if (!dialog.open) dialog.showModal();
+  $("dialog-close").focus();
+}
+
+$("dialog-close").addEventListener("click", () => $("detail-dialog").close());
+$("dialog-back").addEventListener("click", () => {
+  if (detailHistory.length < 2) return;
+  detailHistory.pop();
+  openDetail(detailHistory[detailHistory.length - 1], false);
+});
+$("detail-dialog").addEventListener("close", () => { detailHistory = []; });
+$("detail-dialog").addEventListener("click", (event) => {
+  if (event.target === $("detail-dialog")) $("detail-dialog").close();
+});
 
 async function refresh() {
   $("error").hidden = true;

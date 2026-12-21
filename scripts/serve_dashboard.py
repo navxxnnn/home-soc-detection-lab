@@ -29,12 +29,20 @@ def inventory() -> list[dict]:
         text = path.read_text(encoding="utf-8")
         title = re.search(r"^title:\s*(.+)$", text, re.M)
         tags = sorted(set(re.findall(r"attack\.(t\d{4}(?:\.\d{3})?)", text, re.I)))
+        description = re.search(r"^description:[ \t]*(.*(?:\n[ \t]+[^\n]*)*)", text, re.M)
         rules.append(
             {
                 "name": title.group(1).strip() if title else path.stem,
                 "engine": "Sigma",
                 "techniques": [tag.upper() for tag in tags],
                 "file": path.relative_to(ROOT).as_posix(),
+                "id": path.stem,
+                "description": (
+                    " ".join(description.group(1).lstrip("> ").split())
+                    if description
+                    else "Sigma detection rule."
+                ),
+                "source": text,
             }
         )
     path = ROOT / "rules" / "suricata" / "local.rules"
@@ -51,6 +59,9 @@ def inventory() -> list[dict]:
                 "techniques": [technique.group(1)] if technique else [],
                 "file": path.relative_to(ROOT).as_posix(),
                 "sid": sid.group(1) if sid else "",
+                "id": "suricata-" + (sid.group(1) if sid else str(len(rules))),
+                "description": "Suricata network alert rule. Review its source and tuning notes before use.",
+                "source": line.strip(),
             }
         )
     return rules
