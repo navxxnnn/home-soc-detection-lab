@@ -20,7 +20,12 @@ sudo tcpdump -i eth1 -w pcaps/raw/02-ssh-bruteforce.pcap host 10.10.20.30
 editcap -c 50000 pcaps/raw/02-ssh-bruteforce.pcap pcaps/02-ssh-bruteforce.pcap
 ```
 
-## Run log (fill in for each attack)
+## Run log (filled in during the lab phase)
+
+This table is intentionally blank until the lab is built. Record each run here,
+save the sanitised capture in `pcaps/`, then turn validated runs into
+investigation reports from [../reports/TEMPLATE.md](../reports/TEMPLATE.md).
+
 | # | Date/time (UTC) | Tool + version | Command summary | Expected | Observed | Alert fired? | Notes |
 |---|-----------------|----------------|-----------------|----------|----------|--------------|-------|
 | 1 | | | | | | | |

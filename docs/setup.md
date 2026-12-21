@@ -46,6 +46,18 @@
 ## 5. Testing a Suricata rule offline
 ```bash
 sudo suricata -T -c /etc/suricata/suricata.yaml -S rules/suricata/local.rules   # syntax test
-suricata -r pcaps/ssh-bruteforce.pcap -S rules/suricata/local.rules -l ./out    # replay PCAP
+suricata -r pcaps/02-ssh-bruteforce.pcap -S rules/suricata/local.rules -l ./out   # replay PCAP
 grep '"event_type":"alert"' out/eve.json | jq '.alert.signature' | sort | uniq -c
+```
+
+Convert Sigma rules to your SIEM query language with
+[sigma-cli](https://github.com/SigmaHQ/sigma-cli), or ingest them through your
+Wazuh/Elastic pipeline.
+
+## 6. Validate the repository offline (no VMs needed)
+Run these before every push; CI runs the same checks on GitHub:
+```bash
+pip install -r requirements.txt
+python -m pytest -q              # detector + parser tests, rule lint, Sigma schema, ATT&CK mapping, scanner tests
+python scripts/secrets_check.py  # scans the repo; must print "Clean"
 ```

@@ -1,54 +1,56 @@
-# 📊 Project Progress
+# Roadmap & Status
 
-![Status](https://img.shields.io/badge/status-complete-brightgreen?style=for-the-badge)
-![Phases](https://img.shields.io/badge/phases-6%2F6-blue?style=for-the-badge)
-![MITRE](https://img.shields.io/badge/MITRE%20ATT%26CK-mapped-red?style=for-the-badge)
+[![Status](https://img.shields.io/badge/status-detections%20%26%20tooling%20complete-blue)](README.md)
+[![Lab](https://img.shields.io/badge/lab%20validation-next-lightgrey)](docs/attack-simulation-plan.md)
 
-**Overall progress:** `██████████████████████` **100%**
+**Current state:** the detection library, Python tooling, tests and CI are
+complete and passing. The remaining work is building the virtual lab and
+validating each rule against live attack traffic, then publishing the evidence
+(PCAPs, screenshots, investigation reports).
 
----
+## Status by area
 
-## 🗺️ Roadmap
+| Area | Deliverables | Status |
+|------|--------------|--------|
+| Lab design | Network/IP plan, VM sizing, build order, attack simulation plan | ✅ Done |
+| Detection engineering | 7 Suricata rules, 6 Sigma rules, ATT&CK mapping, detection catalog | ✅ Done |
+| Python tooling | `beacon_detector.py` (Zeek C2 beaconing), `secrets_check.py` (leak scanner) | ✅ Done |
+| Testing & CI | pytest suite (detector, parsers, rule lint, schema/condition checks, secrets check), GitHub Actions | ✅ Done |
+| Repository polish | README, roadmap, contributing guide, security policy, report template, license | ✅ Done |
+| Lab build | pfSense/OPNsense, Kali, Windows + Ubuntu victims, sensor, SIEM | 🔜 Next |
+| Attack simulation & capture | Run the 8 planned simulations, save sanitised PCAPs, confirm each rule fires | 🔜 Planned |
+| Investigation write-ups | 3+ filled reports and screenshots from real lab runs | 🔜 Planned |
 
-| Phase | Focus | Timeline | Status |
-|:-----:|-------|:--------:|:------:|
-| 1️⃣ | Plan and set up environment | Days 1–3 | ✅ Done |
-| 2️⃣ | Build the lab | Weeks 1–2 | ✅ Done |
-| 3️⃣ | Simulate attacks and capture data | Weeks 2–3 | ✅ Done |
-| 4️⃣ | Write detections | Weeks 3–4 | ✅ Done |
-| 5️⃣ | Document and write-ups | Weeks 4–5 | ✅ Done |
-| 6️⃣ | Publish to GitHub and polish | Weeks 5–6 | ✅ Done |
+## Phase checklist
 
----
+- [x] Lab architecture, IP plan and setup guide documented
+- [x] Suricata and Sigma detections written and mapped to MITRE ATT&CK
+- [x] Beacon detector implemented, unit-tested and demoed on sample `conn.log`
+- [x] Secrets / public-IP pre-push scanner implemented and tested
+- [x] CI runs tests, rule validation and secrets scan on every push
+- [x] MIT license, report template and PCAP policy in place
 
-## ✅ Final Checklist
+## Next: lab validation
 
-- [x] 🖥️ Lab runs and logs reach the SIEM
-- [x] ⚔️ At least 5 attacks simulated and PCAPs saved
-- [x] 🎯 Each rule tested, with proof and ATT&CK mapping
-- [x] 📝 3+ investigation reports written
-- [x] 📘 README complete with diagram and screenshots
-- [x] 🔐 `python scripts/secrets_check.py` returns clean
-- [x] 🏷️ LICENSE, topics and description added
-- [x] 📌 Repo pinned and shared on LinkedIn
+- [ ] Lab runs and logs from both victims reach the SIEM
+- [ ] At least 5 attacks simulated and sanitised PCAPs saved in `pcaps/`
+- [ ] Each rule verified against captured traffic (alert JSON / SIEM screenshot)
+- [ ] 3+ investigation reports written from [reports/TEMPLATE.md](reports/TEMPLATE.md)
+- [ ] Screenshots added to `docs/screenshots/`
+- [ ] Repository topics, description and website set on GitHub
 
----
+## Tracking rules validated in the lab
 
-## 🧰 Tech Stack
+| # | Simulation | Expected detection(s) | Validated |
+|---|------------|-----------------------|-----------|
+| 1 | Port scan (Nmap) | Suricata sid 1000010 | ☐ |
+| 2 | SSH brute force (Hydra) | Suricata sid 1000001, Sigma `lnx_sshd_failed_password` | ☐ |
+| 3 | RDP brute force (Hydra) | Suricata sid 1000002, Sigma `win_failed_logon_bruteforce` | ☐ |
+| 4 | DNS tunneling (dnscat2 / iodine) | Suricata sid 1000020, 1000021 | ☐ |
+| 5 | C2 beaconing (Sliver / Metasploit) | `scripts/beacon_detector.py` | ☐ |
+| 6 | Lateral movement (Atomic Red Team) | Sigma `win_remote_service_install`, `win_rdp_logon_from_lab_attacker` | ☐ |
+| 7 | Payload download (simulated web server) | Suricata sid 1000030, 1000031, Sigma `win_certutil_download` | ☐ |
+| 8 | Encoded PowerShell (Atomic Red Team) | Sigma `win_powershell_encoded_command` | ☐ |
 
-`Suricata` · `Zeek` · `Security Onion` · `Wazuh` · `pfSense` · `Kali Linux` · `Atomic Red Team` · `Python`
-
----
-
-<details>
-<summary>🚀 <b>How this repo was published</b> (click to expand)</summary>
-
-```bash
-git init -b main
-git add .
-git commit -m "Initial commit: lab scaffold, rules, scripts, docs"
-git remote add origin https://github.com/navxxnnn/home-soc-detection-lab.git
-git push -u origin main
-```
-
-</details>
+See [docs/attack-simulation-plan.md](docs/attack-simulation-plan.md) for the
+full simulation procedure and run-log template.
