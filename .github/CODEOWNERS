@@ -1,0 +1,18 @@
+# Code owners for the Home SOC Detection Lab repository
+
+# Default owners for the whole repo
+*       @navxxnnn
+
+# Detection rules - reviewed by security lead
+rules/  @navxxnnn
+
+# Python detection scripts
+scripts/beacon_detector.py @navxxnnn
+scripts/secrets_check.py @navxxnnn
+
+# CI/CD workflows
+.github/workflows/ @navxxnnn
+
+# Documentation
+docs/   @navxxnnn
+reports/ @navxxnnn

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home SOC Lab — Beacon Detector Demo</title>
+  <style>
+    body {font-family: Arial, sans-serif; margin: 2rem; background:#fafafa; color:#222;}
+    pre {background:#eee; padding:1rem; border-radius:4px; overflow-x:auto;}
+    .badge {display:inline-block; padding:0.2em 0.6em; margin:0.2em; font-size:85%; color:#fff; background:#0066cc; border-radius:3px;}
+  </style>
+</head>
+<body>
+  <h1>Home SOC Detection Lab <span class="badge">Beacon Demo</span></h1>
+  <p>Running the <code>beacon_detector.py</code> script on the included <code>tests/sample_conn.log</code> using Pyodide (Python in the browser).</p>
+  <div id="output" style="margin-top:1rem; min-height:80px;"></div>
+
+  <!-- Pyodide runtime -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+  <script>
+    // Load Pyodide and then run the detector
+    async function init() {
+      const pyodide = await loadPyodide();
+      // write the beacon_detector source into pyodide global namespace
+      // we copy the script content inline to avoid external fetches
+      const source = `#!/usr/bin/env python3
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import statistics
+import sys
+from collections import defaultdict
+from dataclasses import dataclass, asdict
+from pathlib import Path
+from typing import Iterable, Iterator
+
+
+@dataclass
+class Conn:
+    ts: float
+    src: str
+    dst: str
+    dport: int
+    bytes_out: int = 0
+
+
+@dataclass
+class BeaconResult:
+    src: str
+    dst: str
+    dport: int
+    connections: int
+    median_interval_s: float
+    interval_score: float
+    size_score: float
+    score: float
+
+
+# ----------------------------------------------------------------- parsing
+def _int(v) -> int:
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def parse_zeek_tsv(lines):
+    fields = []
+    for line in lines:
+        line = line.rstrip("\\n")
+        if line.startswith("#fields"):
+            fields = line.split("\\t")[1:]
+            continue
+        if not line or line.startswith("#"):
+            continue
+        row = dict(zip(fields, line.split("\\t")))
+        yield Conn(float(row["ts"]), row["id.orig_h"], row["id.resp_h"],
+                   int(row["id.resp_p"]), int(row.get("orig_bytes")))
+
+
+def parse_zeek_json(lines):
+    for line in lines:
+        if not line.strip():
+            continue
+        import json as _json
+        r = _json.loads(line)
+        yield Conn(float(r["ts"]), r["id.orig_h"], r["id.resp_h"],
+                   int(r["id.resp_p"]), int(r.get("orig_bytes")))
+
+
+def parse_csv(lines):
+    for r in csv.DictReader(lines):
+        yield Conn(float(r["ts"]), r["src"], r["dst"], int(r["dport"]), int(r.get("bytes")))
+
+
+def load(path):
+    import pathlib
+    with pathlib.Path(path).open(encoding="utf-8", errors="replace") as fh:
+        lines = fh.readlines()
+    first = next((l for l in lines if l.strip()), "")
+    if first.startswith("#"):
+        parser = parse_zeek_tsv
+    elif first.lstrip().startswith("{"):
+        parser = parse_zeek_json
+    else:
+        parser = parse_csv
+    return list(parser(lines))
+
+
+# ----------------------------------------------------------------- scoring
+def _regularity(values):
+    if len(values) < 2:
+        return 0.0
+    mean = statistics.fmean(values)
+    if mean == 0:
+        return 1.0 if all(v == 0 for v in values) else 0.0
+    cv = statistics.pstdev(values) / mean
+    return max(0.0, 1.0 - cv)
+
+
+def score_pairs(conns, min_conns=10):
+    groups = defaultdict(list)
+    for c in conns:
+        groups[(c.src, c.dst, c.dport)].append(c)
+
+    results = []
+    for (src, dst, dport), items in groups.items():
+        if len(items) < min_conns:
+            continue
+        items.sort(key=lambda c: c.ts)
+        gaps = [b.ts - a.ts for a, b in zip(items, items[1:]) if b.ts - a.ts > 0]
+        if len(gaps) < min_conns - 1:
+            continue
+        gaps_sorted = sorted(gaps)
+        cut = len(gaps_sorted) // 10
+        core = gaps_sorted[cut: len(gaps_sorted) - cut] or gaps_sorted
+        interval_score = _regularity(core)
+        size_score = _regularity([float(c.bytes_out) for c in items])
+        score = round(0.7 * interval_score + 0.3 * size_score, 3)
+        results.append(BeaconResult(src, dst, dport, len(items),
+                                    round(statistics.median(gaps), 2),
+                                    round(interval_score, 3), round(size_score, 3), score))
+    return sorted(results, key=lambda r: r.score, reverse=True)
+
+
+# ----------------------------------------------------------------- CLI
+def main(argv=None):
+    import pathlib
+    ap = argparse.ArgumentParser(description="Detect beaconing in Zeek conn.log / CSV")
+    ap.add_argument("logfile", type=pathlib.Path)
+    ap.add_argument("--min-conns", type=int, default=10, help="minimum connections per pair (default 10)")
+    ap.add_argument("--threshold", type=float, default=0.8, help="score to flag as beacon (default 0.8)")
+    ap.add_argument("--allow", nargs="*", default=[], help="destination IPs to ignore (NTP, update servers...)")
+    ap.add_argument("--json", action="store_true", help="output JSON")
+    args = ap.parse_args(argv)
+
+    conns = [c for c in load(args.logfile) if c.dst not in set(args.allow)]
+    flagged = [r for r in score_pairs(conns, args.min_conns) if r.score >= args.threshold]
+
+    if args.json:
+        print(json.dumps([asdict(r) for r in flagged], indent=2))
+    elif not flagged:
+        print(f"No beaconing found ({len(conns)} connections analysed).")
+    else:
+        print(f"{'SRC':<16}{'DST':<16}{'PORT':>6}{'CONNS':>7}{'INTERVAL':>10}{'SCORE':>7}")
+        for r in flagged:
+            print(f"{r.src:<16}{r.dst:<16}{r.dport:>6}{r.connections:>7}{r.median_interval_s:>9}s{r.score:>7}")
+    return 1 if flagged else 0
+`;
+      // put source into a global variable so pyodide can exec it
+      pyodide.runPython("global beacon_detector; beacon_detector = " + source);
+      // now we need the sample conn.log data; embed it as a string
+      const sampleLog = `#separator \\x09
+#path	conn
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	orig_bytes
+#types	time	string	addr	port	addr	port	enum	count
+1700000004.860361	C00000	10.10.20.30	50065	10.10.20.40	80	tcp	74589
+1700000012.240729	C00001	10.10.20.30	51228	10.10.20.40	80	tcp	13599
+1700000056.828990	C00002	10.10.20.20	63676	10.10.10.10	443	tcp	480
+1700000114.935813	C00003	10.10.20.20	59821	10.10.10.10	443	tcp	480
+1700000146.112373	C00004	10.10.20.30	55686	10.10.20.40	80	tcp	80743
+1700000147.274798	C00005	10.10.20.30	58234	10.10.20.40	80	tcp	27556
+1700000167.239666	C00006	10.10.20.20	63974	10.10.10.10	443	tcp	544
+1700000190.119147	C00007	10.10.20.30	64816	10.10.20.40	80	tcp	19770
+1700000219.934007	C00008	10.10.20.20	57267	10.10.10.10	443	tcp	544
+1700000235.400021	C00009	10.10.20.30	57658	10.10.20.40	80	tcp	45833
+1700000271.977987	C00010	10.10.20.20	55790	10.10.10.10	443	tcp	544
+1700000276.890246	C00011	10.10.20.30	63816	10.10.20.40	80	tcp	62447
+1700000282.788324	C00012	10.10.20.30	53645	10.10.20.40	80	tcp	64272
+1700000326.842555	C00013	10.10.20.20	62804	10.10.10.10	443	tcp	480
+1700000385.648177	C00014	10.10.20.20	53137	10.10.10.10	443	tcp	480
+1700000440.980111	C00015	10.10.20.20	62008	10.10.10.10	443	tcp	544
+1700000499.621456	C00016	10.10.20.20	63639	10.10.10.10	443	tcp	544
+1700000506.736602	C00017	10.10.20.30	59506	10.10.20.40	80	tcp	61378
+1700000536.197498	C00018	10.10.20.30	51529	10.10.20.40	80	tcp	41175
+1700000540.238431	C00019	10.10.20.30	57037	10.10.20.40	80	tcp	13693
+1700000552.849892	C00020	10.10.20.20	63187	10.10.10.10	443	tcp	480
+`;
+      // write the sample log into pyodide's filesystem
+      await pyodide.runPython(`
+        // create a Blob and write to pyodide's virtual filesystem
+        const fs = require('fs');
+        const content = ` + JSON.stringify(sampleLog) + `;
+        fs.writeFileSync('/home-user/sample_conn.log', content);
+      `);
+      // now run the detector
+      const result = await pyodide.runPython(`
+        const path = require('path');
+        const { beacon_detector } = global.beacon_detector;
+        // redirect console.log to capture output
+        const outputDiv = document.getElementById('output');
+        const originalLog = console.log;
+        console.log = (...args) => {
+          const li = document.createElement('pre');
+          li.textContent = args.join(' ');
+          outputDiv.appendChild(li);
+        };
+        // run main with the log file path
+        const { execSync } = require('child_process');
+        // easier: just call the function directly
+        const conns = beacon_detector.load(new path('/home-user/sample_conn.log'));
+        const flagged = beacon_detector.score_pairs(conns, 10);
+        // print table
+        const header = ` + "'SRC'.ljust(16) + 'DST'.ljust(16) + 'PORT'.rjust(6) + 'CONNS'.rjust(7) + 'INTERVAL'.rjust(10) + 'SCORE'.rjust(7)" + '\n';
+        const line = (r) => r.src.ljust(16) + r.dst.ljust(16) + str(r.dport).rjust(6) + str(r.connections).rjust(7) + str(r.median_interval_s).rjust(10) + str(r.score).rjust(7);
+        outputDiv.innerHTML = header;
+        flagged.forEach(r => outputDiv.innerHTML += line(r) + '\\n');
+        // also print score summary
+        if (flagged.length) {
+          outputDiv.innerHTML += '\\nBeacon detected! Score=' + flagged[0].score;
+        } else {
+          outputDiv.innerHTML += '\\nNo beaconing found.';
+        }
+      `);
+    }
+    // init Pyodide
+    document.getElementById('output').innerHTML = 'Loading Pyodide…';
+    await init();
+  </script>
+</body>
+</html>

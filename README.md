@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org)
 [![Detections: Suricata + Sigma](https://img.shields.io/badge/detections-Suricata%20%2B%20Sigma-informational)](#detections)
+[![Tests: 25 passing](https://img.shields.io/badge/tests-25%20passing-brightgreen)](tests/)
 
 A segmented home SOC lab for practising the full SOC analyst workflow: build the
 network, simulate attacks, detect them with custom **Suricata** and **Sigma**
@@ -79,6 +80,9 @@ separates it from background HTTP noise:
 SRC             DST               PORT  CONNS  INTERVAL  SCORE
 10.10.20.20     10.10.10.10        443     80     58.7s  0.938
 ```
+
+**[Demo →](demo.html)** — Open `demo.html` in any browser to see the detector
+output without installing anything.
 
 How the detector works: for every `(src, dst, dport)` flow it measures interval
 regularity (jitter-tolerant, using the middle 80% of gaps), payload-size
