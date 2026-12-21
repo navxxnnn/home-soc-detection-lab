@@ -5,8 +5,7 @@ for, how the logic works, known false positives and tuning notes. ATT&CK
 mapping and planned report IDs are in [../mitre-mapping.md](../mitre-mapping.md).
 
 > **Validation status:** all rules are structurally validated in CI (Suricata
-> rule lint, Sigma schema and condition checks, ATT&CK cross-check). Live
-> firing against captured traffic is tracked per rule in
+> rule lint, Sigma schema and condition checks, ATT&CK cross-check). These checks do not prove live firing. Evidence status is tracked in
 > [../PROGRESS.md](../PROGRESS.md).
 
 ## Suricata rules — `rules/suricata/local.rules`
@@ -17,9 +16,9 @@ Lab SID range: `1000001`–`1000099`. `HOME_NET` is set to the victim subnet
 | SID | Rule message | ATT&CK | Logic | Tuning / false positives |
 |-----|--------------|--------|-------|--------------------------|
 | 1000010 | LAB TCP SYN port scan | T1046 | `flow:stateless` SYN packets to `$HOME_NET`; alert when one source sends 50+ in 10 seconds (`threshold: type both, track by_src`) | Lower the count for slow scans; whitelist authorised vulnerability scanners by source IP |
-| 1000001 | LAB SSH brute force | T1110 | New SSH connection attempts (SYN to port 22, `flow:to_server`); 5+ from one source in 60 seconds | A single client reconnecting rapidly can trip this — correlate with `auth.log` failures (Sigma `lnx_sshd_failed_password`) |
-| 1000002 | LAB RDP brute force | T1110 | New RDP connection attempts (SYN to port 3389, `flow:to_server`); 10+ from one source in 60 seconds | Normal RDP reconnects after network blips can add a few SYNs; threshold is intentionally higher than SSH |
-| 1000020 | LAB DNS long query label - possible tunneling | T1071.004 | DNS query containing a label of 40+ `[a-z0-9-]` characters; 5+ per source in 60 seconds | Long CDN or antivirus domains can match the PCRE — tune the length or add a domain allowlist |
+| 1000001 | LAB SSH connection burst | T1110 hypothesis | New SSH connection attempts (SYN to port 22, `flow:to_server`); 5+ from one source in 60 seconds | A single client reconnecting rapidly can trip this — correlate with `auth.log` failures (Sigma `lnx_sshd_failed_password`) |
+| 1000002 | LAB RDP connection burst | T1110 hypothesis | New RDP connection attempts (SYN to port 3389, `flow:to_server`); 10+ from one source in 60 seconds | Normal RDP reconnects after network blips can add a few SYNs; threshold is intentionally higher than SSH |
+| 1000020 | LAB DNS long-label anomaly | T1071.004 | DNS query containing a label of 40+ `[a-z0-9-]` characters; 5+ per source in 60 seconds | Long CDN or antivirus domains can match the PCRE — tune the length or add a domain allowlist |
 | 1000021 | LAB High DNS query rate from single host | T1071.004 | 200+ DNS queries from one internal host in 60 seconds | Backup agents, browsers with many tabs and some SaaS tools can generate bursts; baseline before enabling alerts |
 | 1000030 | LAB HTTP request for executable or script file | T1105 | HTTP URI ending in `.exe`, `.dll`, `.scr`, `.ps1`, `.hta`, `.vbs` or `.bat` (with optional query string) | Software update endpoints and admin downloads can match — pair with file-hash or reputation checks in production |
 | 1000031 | LAB PE executable downloaded over HTTP | T1105 | HTTP response file data beginning with the `MZ` header (`content:"MZ"; depth:2`) sent to `$HOME_NET` | Plain HTTP software downloads trigger this by design; it is an alert to enrich, not auto-block, outside the lab |

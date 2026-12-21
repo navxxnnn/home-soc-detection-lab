@@ -1,5 +1,8 @@
 # Investigation Report: Port Scan
 
+> **Draft template:** The timeline, alerts and tuning below are examples to
+> replace with observed evidence. No live lab run is recorded here.
+
 | Field | Value |
 |-------|-------|
 | Report ID | IR-01 |
@@ -7,7 +10,7 @@
 | Analyst | Naveen Kumar H |
 | Severity | Low |
 | MITRE ATT&CK | T1046 - Network Service Discovery |
-| Status | Closed (lab simulation) |
+| Status | Draft |
 
 ## 1. Summary (what)
 Nmap SYN scan from Kali (10.10.10.10) against victim subnet 10.10.20.0/24 was detected by Suricata sid 1000010 on the monitoring sensor.

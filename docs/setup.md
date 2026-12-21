@@ -1,5 +1,28 @@
 # Lab Setup Guide
 
+## Verification status
+
+This is a proposed lab design. No deployed firewall, sensor, Windows agent or
+SIEM version has been recorded as verified. The only recorded Sigma replay
+uses Zircolite 4.11.0 with synthetic Sysmon process events; see the
+[replay report](../reports/08-encoded-powershell.md). Record actual product
+versions and the chosen topology after building the lab. Alternatives below
+are untested designs.
+
+## Confirm event ingestion before testing a rule
+
+On Windows, confirm Sysmon Event ID 1 appears in the
+Microsoft-Windows-Sysmon/Operational log with Image and CommandLine. In the
+chosen SIEM, search that host and time range for the same event ID and process
+fields. Compare the command line and timestamp with the local event. If it is
+missing, check agent collection of the Sysmon channel and the ingest mapping
+before investigating the detection. Record the SIEM product, version, query,
+field mapping and sanitized alert when verified.
+
+The proposed sensor receives a mirror of the victim network on its sniffing
+NIC; configure hypervisor mirroring or promiscuous mode and verify packets
+on that interface. Record the actual interface and mirror point when built.
+
 ## 1. Hardware and host
 | Item | Minimum | Recommended |
 |------|---------|-------------|
@@ -32,7 +55,7 @@
 2. **Victims:** Install Windows and Ubuntu. On Windows install **Sysmon** (SwiftOnSecurity or Olaf Hartong config) and enable PowerShell Script Block Logging. Enable SSH on Ubuntu.
 3. **Sensor:** Give the sensor a second NIC with **promiscuous mode = Allow All** on `lab-victim`. On VirtualBox: *Settings → Network → Adapter → Advanced → Promiscuous Mode: Allow All*.
 4. **Suricata + Zeek:** Point both at the sniffing interface. Copy `rules/suricata/local.rules` into the Suricata rules directory and add it to `suricata.yaml` under `rule-files`. Set `HOME_NET: "[10.10.20.0/24]"`.
-5. **SIEM:** Install Wazuh agents on both victims; ship Suricata `eve.json` and Zeek logs to Wazuh/Elastic.
+5. **SIEM:** Install Wazuh agents on both victims; ship Suricata `eve.json` and Zeek logs to the selected SIEM.
 6. **Validate:** Confirm the sensor receives permitted lab traffic and Zeek logs reach the SIEM. Connectivity alone does not establish that a detection fired. **Do not continue until logs flow.**
 7. **Snapshot every VM** (“clean-baseline”) so you can reset after each attack.
 

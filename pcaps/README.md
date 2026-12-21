@@ -1,5 +1,9 @@
 # PCAP samples
 
+**Status:** The table lists planned captures. No PCAPs are included.
+Endpoint events and Zeek connection logs are required for Sigma and beacon
+validation respectively; a PCAP alone does not verify either.
+
 Sanitised captures from the isolated lab belong here. Raw captures go in
 `pcaps/raw/` (git-ignored). Each PCAP is paired with an investigation report
 in `reports/`.

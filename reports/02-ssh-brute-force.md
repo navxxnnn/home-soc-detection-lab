@@ -1,5 +1,8 @@
 # Investigation Report: SSH Brute Force
 
+> **Draft template:** The timeline, alerts and tuning below are examples to
+> replace with observed evidence. No live lab run is recorded here.
+
 | Field | Value |
 |-------|-------|
 | Report ID | IR-02 |
@@ -7,7 +10,7 @@
 | Analyst | Naveen Kumar H |
 | Severity | Medium |
 | MITRE ATT&CK | T1110 - Brute Force |
-| Status | Closed (lab simulation) |
+| Status | Draft |
 
 ## 1. Summary (what)
 Hydra SSH brute force attack from Kali (10.10.10.10) against Ubuntu victim (10.10.20.30:22) was detected by Suricata sid 1000001 and Sigma rule `lnx_sshd_failed_password`.
@@ -15,7 +18,7 @@ Hydra SSH brute force attack from Kali (10.10.10.10) against Ubuntu victim (10.1
 ## 2. Timeline (when)
 | Time (UTC) | Source | Event |
 |------------|--------|-------|
-| <FILL_IN> | Suricata | Alert: LAB SSH brute force fired |
+| <FILL_IN> | Suricata | Alert: LAB SSH connection burst fired |
 | <FILL_IN> | Zeek | Multiple new SSH connections from 10.10.10.10 to 10.10.20.30:22 |
 | <FILL_IN> | Wazuh / auth.log | SSH authentication failures logged |
 
@@ -33,7 +36,7 @@ Hydra SSH brute force attack from Kali (10.10.10.10) against Ubuntu victim (10.1
 | User | multiple | Attempted usernames from Hydra wordlist |
 
 ## 5. Detection logic
-- Rule(s) that fired: Suricata sid 1000001 (`LAB SSH brute force`), Sigma `lnx_sshd_failed_password`
+- Rule(s) that fired: Suricata sid 1000001 (`LAB SSH connection burst`), Sigma `lnx_sshd_failed_password`
 - Why it works: Suricata thresholds on new SSH connections; Sigma correlates `Failed password` keywords in auth.log
 - False positives observed: None in lab environment
 - Tuning applied: Threshold set to 5 connections in 60 seconds
