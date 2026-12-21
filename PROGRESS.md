@@ -52,5 +52,9 @@ validating each rule against live attack traffic, then publishing the evidence
 | 7 | Payload download (simulated web server) | Suricata sid 1000030, 1000031, Sigma `win_certutil_download` | ☐ |
 | 8 | Encoded PowerShell (Atomic Red Team) | Sigma `win_powershell_encoded_command` | ☐ |
 
+The [Encoded PowerShell replay](reports/08-encoded-powershell.md) produced one
+offline Zircolite match from synthetic events. The checkbox tracks live lab
+validation and remains open.
+
 See [docs/attack-simulation-plan.md](docs/attack-simulation-plan.md) for the
 full simulation procedure and run-log template.

@@ -22,7 +22,7 @@ contain real evidence from the lab.
 | IR-05 | DNS tunneling | T1071.004 | Suricata sid 1000020, 1000021 | Planned |
 | IR-06 | Lateral movement | T1021.001, T1021.002, T1569.002 | Sigma `win_remote_service_install`, `win_rdp_logon_from_lab_attacker` | Planned |
 | IR-07 | Payload download / phishing | T1105, T1566 | Suricata sid 1000030, 1000031, Sigma `win_certutil_download` | Planned |
-| IR-08 | Encoded PowerShell | T1059.001 | Sigma `win_powershell_encoded_command` | Planned |
+| [IR-08](08-encoded-powershell.md) | Encoded PowerShell | T1059.001 | Sigma `win_powershell_encoded_command` | Offline replay; live SIEM pending |
 
 When a report is completed, link it from
 [the ATT&CK mapping](../mitre-mapping.md).
